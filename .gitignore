@@ -1,0 +1,20 @@
+# Entornos virtuales / virtual environments
+.venv*/
+.venv*
+
+# Build outputs (PyInstaller + Inno Setup)
+dist/
+build/
+Output/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# NOTA: traductor.spec SI se versiona — NO ignorar *.spec
+
+# Secretos — la API key NUNCA vive en archivos del repo
+.env
+
+# Logs
+*.log

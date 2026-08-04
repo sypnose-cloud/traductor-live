@@ -1,0 +1,5 @@
+numpy>=1.26
+sounddevice>=0.5
+websocket-client>=1.8
+PyAudioWPatch>=0.2.12
+keyring>=25.0
