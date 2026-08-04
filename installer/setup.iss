@@ -121,9 +121,11 @@ begin
 end;
 
 function IsVBCableInstalled(): Boolean;
-const
-  UNINST = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall';
+var
+  UNINST: String;
 begin
+  // PascalScript de Inno no admite const local en funciones
+  UNINST := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall';
   Result := False;
   // Vista 64-bit del registry (donde escribe VBCABLE_Setup_x64.exe)
   if IsWin64 and UninstallKeyHasVBCable(HKLM64, UNINST) then
