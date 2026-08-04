@@ -76,13 +76,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
 
       - name: Zip dist
-        run: Compress-Archive -Path dist\* -DestinationPath TraductorLive-dist.zip
+        run: Compress-Archive -Path dist\TraductorLive -DestinationPath TraductorLive-dist.zip
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            Output/*.exe
+            dist/installer/*.exe
             TraductorLive-dist.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
