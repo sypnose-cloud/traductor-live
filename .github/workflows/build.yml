@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -86,3 +87,50 @@ jobs:
             TraductorLive-dist.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Test de "maquina limpia": instala el .exe publicado en un runner Windows
+  # virgen, verifica archivos, arranca la app y la desinstala.
+  install-test:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Download installer from latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download --repo ${{ github.repository }} --pattern "TraductorLive-Setup-*.exe" --output TraductorLive-Setup.exe
+          Get-Item TraductorLive-Setup.exe | Select-Object Name,Length | Format-Table
+
+      - name: Silent install
+        run: |
+          Start-Process -FilePath .\TraductorLive-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=install.log' -Wait
+          Write-Host "--- install.log (ultimas 15 lineas) ---"
+          Get-Content install.log -Tail 15
+
+      - name: Assert installed files
+        run: |
+          $app = "C:\Program Files\TraductorLive"
+          foreach ($f in @("TraductorLive.exe","ChannelA.exe","ChannelB.exe")) {
+            if (-not (Test-Path "$app\$f")) { throw "FALTA: $app\$f" }
+            Write-Host "OK: $app\$f"
+          }
+          if (-not (Test-Path "$app\_internal")) { throw "FALTA runtime _internal" }
+
+      - name: Smoke run launcher (GUI viva 8s)
+        run: |
+          $p = Start-Process -FilePath "C:\Program Files\TraductorLive\TraductorLive.exe" -PassThru
+          Start-Sleep 8
+          if ($p.HasExited) { throw "TraductorLive.exe murio al arrancar (exit code $($p.ExitCode))" }
+          Write-Host "OK: launcher vivo tras 8s (dialogo de API key en pantalla, PID $($p.Id))"
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+
+      - name: Silent uninstall
+        run: |
+          $unins = Get-ChildItem "C:\Program Files\TraductorLive\unins*.exe" | Select-Object -First 1
+          Start-Process -FilePath $unins.FullName -ArgumentList '/VERYSILENT','/NORESTART' -Wait
+          Start-Sleep 3
+          if (Test-Path "C:\Program Files\TraductorLive\TraductorLive.exe") { throw "El uninstall dejo archivos" }
+          Write-Host "OK: desinstalacion limpia"
