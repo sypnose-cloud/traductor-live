@@ -212,6 +212,11 @@ end;
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
+  // En instalacion silenciosa (/SILENT, /VERYSILENT) NO tocar VB-Cable: su
+  // instalador es interactivo a proposito (donationware) y colgaria un
+  // despliegue desatendido. El admin lo instala aparte.
+  if WizardSilent then
+    exit;
   if (CurPageID = wpReady) and (VBCableCheckBox <> nil) and VBCableCheckBox.Checked then
   begin
     DownloadPage.Clear;
@@ -266,6 +271,8 @@ var
   ResultCode: Integer;
 begin
   if CurStep <> ssPostInstall then
+    exit;
+  if WizardSilent then
     exit;
   if (VBCableCheckBox = nil) or (not VBCableCheckBox.Checked) or (not VBCableDownloaded) then
     exit;
